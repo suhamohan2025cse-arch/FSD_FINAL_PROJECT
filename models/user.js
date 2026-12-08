@@ -1,16 +1,22 @@
 const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
+
 const User = new mongoose.Schema({
   email: {
     type: String,
-    require: true,
+    required: true,
+    unique: true,
+    lowercase: true,
+    trim: true,
   },
   name: {
     type: String,
-    require: true,
+    required: true,
+    trim: true,
   },
   password: {
     type: String,
-    require: true,
+    required: true,
   },
   status: {
     type: Boolean,
@@ -21,6 +27,13 @@ const User = new mongoose.Schema({
     enum: ["admin", "user"],
     default: "user",
   },
+});
+
+// Hash password before saving a new or modified password
+User.pre("save", async function () {
+  if (!this.isModified("password")) return;
+
+  this.password = await bcrypt.hash(this.password, 10);
 });
 
 module.exports = mongoose.model("User", User);

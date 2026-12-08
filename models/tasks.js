@@ -2,11 +2,11 @@ const mongoose = require("mongoose");
 const Task = new mongoose.Schema({
   title: {
     type: String,
-    require: true,
+    required: true,
   },
   description: {
     type: String,
-    require: true,
+    required: true,
   },
   priority: {
     type: String,
@@ -28,5 +28,5 @@ const Task = new mongoose.Schema({
     ref: "User",
     required: true,
   },
-});
+}, { timestamps: true });
 module.exports = mongoose.model("Task", Task);
