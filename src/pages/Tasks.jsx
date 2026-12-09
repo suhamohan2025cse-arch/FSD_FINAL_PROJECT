@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import API, { getErrorMessage } from "../services/api";
 import {
   HeaderRow,
   Title,
@@ -17,18 +18,41 @@ import {
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
-  const [role, setRole] = useState("member");
+  const [role, setRole] = useState("user");
   const [error, setError] = useState("");
   const nav = useNavigate();
 
-  // TODO: Load tasks and the current user's role.
-  async function load() {}
+  async function load() {
+    try {
+      const [taskResponse, userResponse] = await Promise.all([
+        API.get("/task/getAllTasks"),
+        API.get("/auth/me"),
+      ]);
+      setTasks(taskResponse.data.data);
+      setRole(userResponse.data.data.role);
+      setError("");
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to load tasks."));
+    }
+  }
 
-  // TODO: Send the selected status update and refresh the task list.
-  async function status(id, nextStatus) {}
+  async function status(id, nextStatus) {
+    try {
+      await API.patch(`/task/${id}/status`, { status: nextStatus });
+      await load();
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to update task status."));
+    }
+  }
 
-  // TODO: Delete the selected task and refresh the task list.
-  async function remove(id) {}
+  async function remove(id) {
+    try {
+      await API.delete("/task/deleteTask", { data: { id } });
+      await load();
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to delete task."));
+    }
+  }
 
   useEffect(() => {
     load();
@@ -56,7 +80,7 @@ export default function Tasks() {
                 <Badge $type={task.priority}>
                   {task.priority?.toUpperCase()}
                 </Badge>
-                <Badge>{task.status?.replace("_", " ").toUpperCase()}</Badge>
+                <Badge>{task.status?.replace("-", " ").toUpperCase()}</Badge>
               </Row>
               <h3>{task.title}</h3>
               <p>{task.description}</p>
@@ -74,7 +98,7 @@ export default function Tasks() {
                     onChange={(event) => status(task._id, event.target.value)}
                   >
                     <option value="pending">Pending</option>
-                    <option value="in_progress">In Progress</option>
+                    <option value="in-progress">In Progress</option>
                     <option value="completed">Completed</option>
                   </Select>
                 </Row>

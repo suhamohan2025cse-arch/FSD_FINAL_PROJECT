@@ -1,5 +1,6 @@
 import React from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import API, { getErrorMessage } from "./services/api";
 import {
   GlobalStyle,
   Shell,
@@ -10,6 +11,7 @@ import {
   Nav,
   NavItem,
   Main,
+  ErrorText,
 } from "./styles";
 import {
   LayoutDashboard,
@@ -29,6 +31,7 @@ import SettingsPage from "./pages/Settings";
 function LayoutShell({ children }) {
   const nav = useNavigate();
   const location = useLocation();
+  const [logoutError, setLogoutError] = React.useState("");
   const links = [
     ["/dashboard", "Dashboard", LayoutDashboard],
     ["/tasks", "Tasks", ListTodo],
@@ -37,8 +40,15 @@ function LayoutShell({ children }) {
     ["/settings", "Settings", SettingsIcon],
   ];
 
-  // TODO: Add logout behavior when you implement authentication.
-  function logout() {}
+  async function logout() {
+    setLogoutError("");
+    try {
+      await API.post("/auth/logout");
+      nav("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(getErrorMessage(error, "Unable to log out."));
+    }
+  }
 
   return (
     <Shell>
@@ -51,6 +61,7 @@ function LayoutShell({ children }) {
           <button onClick={logout} style={{ marginLeft: 12 }}>
             Logout
           </button>
+          {logoutError && <ErrorText role="alert">{logoutError}</ErrorText>}
         </div>
       </Topbar>
       <Layout>

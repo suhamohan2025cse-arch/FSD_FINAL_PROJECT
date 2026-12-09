@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import API, { getErrorMessage } from "../services/api";
 import {
   Title,
   Muted,
@@ -16,16 +17,32 @@ export default function Settings() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  // TODO: Load the current user's profile.
-  async function loadUser() {}
+  async function loadUser() {
+    try {
+      const response = await API.get("/auth/me");
+      setUser(response.data.data);
+      setName(response.data.data.name);
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to load your profile."));
+    }
+  }
 
   useEffect(() => {
     loadUser();
   }, []);
 
-  // TODO: Save the updated profile name.
   async function save(event) {
     event.preventDefault();
+    setError("");
+    setMessage("");
+    try {
+      const response = await API.patch("/auth/me", { name });
+      setUser(response.data.data);
+      setName(response.data.data.name);
+      setMessage(response.data.message);
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to save your profile."));
+    }
   }
 
   return (

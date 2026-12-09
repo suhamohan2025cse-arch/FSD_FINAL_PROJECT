@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import API, { getErrorMessage } from "../services/api";
 import {
   LoginPage,
   LoginCard,
@@ -15,10 +17,17 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const nav = useNavigate();
 
-  // TODO: Add frontend login behavior here.
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    setError("");
+    try {
+      await API.post("/auth/login", { email, password });
+      nav("/dashboard", { replace: true });
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to log in."));
+    }
   }
 
   return (

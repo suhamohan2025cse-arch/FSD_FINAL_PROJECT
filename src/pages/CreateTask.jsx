@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import API, { getErrorMessage } from "../services/api";
 import {
   Title,
   Muted,
@@ -24,8 +25,14 @@ export default function CreateTask() {
   });
   const [error, setError] = useState("");
 
-  // TODO: Load users who can be assigned a task.
-  async function loadUsers() {}
+  async function loadUsers() {
+    try {
+      const response = await API.get("/user/getAllUsers");
+      setUsers(response.data.data);
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to load users."));
+    }
+  }
 
   useEffect(() => {
     loadUsers();
@@ -35,9 +42,15 @@ export default function CreateTask() {
     setForm({ ...form, [event.target.name]: event.target.value });
   }
 
-  // TODO: Submit the new task and navigate back to the task list.
   async function submit(event) {
     event.preventDefault();
+    setError("");
+    try {
+      await API.post("/task/createTask", form);
+      nav("/tasks");
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to create task."));
+    }
   }
 
   return (
@@ -77,7 +90,7 @@ export default function CreateTask() {
             >
               <option value="">Select user</option>
               {users
-                .filter((user) => !user.blocked)
+                .filter((user) => user.status)
                 .map((user) => (
                   <option key={user._id} value={user._id}>
                     {user.name} ({user.email})

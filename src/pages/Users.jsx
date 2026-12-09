@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import API, { getErrorMessage } from "../services/api";
 import {
   Title,
   Muted,
@@ -19,8 +20,15 @@ export default function Users() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
 
-  // TODO: Load users from the API.
-  async function load() {}
+  async function load() {
+    try {
+      const response = await API.get("/user/getAllUsers");
+      setUsers(response.data.data);
+      setError("");
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to load users."));
+    }
+  }
 
   useEffect(() => {
     load();
@@ -30,16 +38,35 @@ export default function Users() {
     setForm({ ...form, [event.target.name]: event.target.value });
   }
 
-  // TODO: Create a user and refresh the users list.
   async function add(event) {
     event.preventDefault();
+    setError("");
+    try {
+      await API.post("/user/createUser", form);
+      setForm({ name: "", email: "", password: "" });
+      await load();
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to create user."));
+    }
   }
 
-  // TODO: Block or unblock the selected user and refresh the list.
-  async function block(id, blocked) {}
+  async function block(id) {
+    try {
+      await API.post("/user/blockUser", { userId: id });
+      await load();
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to update user status."));
+    }
+  }
 
-  // TODO: Delete the selected user and refresh the list.
-  async function del(id) {}
+  async function del(id) {
+    try {
+      await API.delete("/user/deleteUser", { data: { id } });
+      await load();
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to delete user."));
+    }
+  }
 
   return (
     <>
@@ -73,12 +100,12 @@ export default function Users() {
             <div>{user.name}</div>
             <div>{user.email}</div>
             <div>{user.role}</div>
-            <div>{user.blocked ? "Blocked" : "Active"}</div>
+            <div>{user.status ? "Active" : "Blocked"}</div>
             <div>
               {user.role !== "admin" && (
                 <>
-                  <SecondaryButton onClick={() => block(user._id, !user.blocked)}>
-                    {user.blocked ? "Unblock" : "Block"}
+                  <SecondaryButton onClick={() => block(user._id)}>
+                    {user.status ? "Block" : "Unblock"}
                   </SecondaryButton>{" "}
                   <DangerButton onClick={() => del(user._id)}>Delete</DangerButton>
                 </>

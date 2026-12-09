@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import API, { getErrorMessage } from "../services/api";
 import {
   HeaderRow,
   Title,
@@ -17,10 +18,28 @@ export default function Dashboard() {
     inProgress: 0,
     completed: 0,
   });
+  const [role, setRole] = useState("user");
+  const [error, setError] = useState("");
   const nav = useNavigate();
 
-  // TODO: Load dashboard counts and the current user's role.
-  async function loadDashboard() {}
+  async function loadDashboard() {
+    try {
+      const [statsResponse, userResponse] = await Promise.all([
+        API.get("/task/getAllTaskStats"),
+        API.get("/auth/me"),
+      ]);
+      const stats = statsResponse.data.data;
+      setData({
+        total: stats.totalTasks,
+        pending: stats.totalPendingTasks,
+        inProgress: stats.totalInProgressTasks,
+        completed: stats.totalCompletedTasks,
+      });
+      setRole(userResponse.data.data.role);
+    } catch (requestError) {
+      setError(getErrorMessage(requestError, "Unable to load dashboard data."));
+    }
+  }
 
   useEffect(() => {
     loadDashboard();
@@ -33,8 +52,11 @@ export default function Dashboard() {
           <Title>Dashboard</Title>
           <Muted>Simple task management for your workspace.</Muted>
         </div>
-        <Button onClick={() => nav("/tasks/create")}>+ Create Task</Button>
+        {role === "admin" && (
+          <Button onClick={() => nav("/tasks/create")}>+ Create Task</Button>
+        )}
       </HeaderRow>
+      {error && <Muted role="alert">{error}</Muted>}
       <Grid>
         <Card>
           <Muted>Total Tasks</Muted>
